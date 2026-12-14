@@ -34,9 +34,9 @@ On **Windows**, open PowerShell and run:
 git clone https://github.com/SyNikolai/nbp-rates.git
 cd nbp-rates
 uv sync
-uv run python -m nbp_pipeline.cli backfill --from 2020-01-01
-uv run python -m nbp_pipeline.cli transform
-uv run python -m nbp_pipeline.cli check
+uv run nbp-pipeline backfill --from 2020-01-01
+uv run nbp-pipeline transform
+uv run nbp-pipeline check
 ```
 
 To update it later, run the same commands with `ingest` instead of `backfill --from 2020-01-01`.

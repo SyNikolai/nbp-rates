@@ -17,7 +17,7 @@ DEFAULT_START = date(2020, 1, 1)
 
 
 def run(start: date, end: date) -> None:
-    """Function to ingest time chunck of data and progress the watermark after success in landing a table"""
+    """Ingest a date range and advance the watermark once new tables have landed."""
     if start > end:
         log.info("Nothing to fetch: Up to date with data")
         return

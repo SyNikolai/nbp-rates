@@ -2,33 +2,33 @@
 .PHONY: help ingest backfill transform check test lint format clean
 
 FROM ?= 2020-01-01
-RUN := uv run python -m nbp_pipeline.cli
+RUN := uv run nbp-pipeline
 
-help: ## Possible targets
+help: ## List the available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf " \033[36m%-10s\033[0m %s\n", $$1, $$2}'
 
-ingest: ## Fetching new rates since last watermark
+ingest: ## Fetch new rates since the last watermark
 	$(RUN) ingest
 
-backfill: ## Fetch history since FROM (default 01-01-2020)
+backfill: ## Fetch history since FROM (default 2020-01-01)
 	$(RUN) backfill --from $(FROM)
 
-transform: ## Build the parquet staging and DuckDB warehouse
+transform: ## Build the Parquet staging and the DuckDB warehouse
 	$(RUN) transform
 
-check: ## Data quality check
+check: ## Run the data quality checks
 	$(RUN) check
 
-test: ## Unit tests
+test: ## Run the unit tests
 	uv run pytest -q
 
-lint: ## Liniting and formatticng check
+lint: ## Check linting and formatting
 	uv run ruff check .
 	uv run ruff format --check .
 
-format: ## Auto fix lint and format issues
+format: ## Fix lint and formatting issues
 	uv run ruff check --fix .
 	uv run ruff format .
 
 clean: ## Delete staging and warehouse
-	rm -rf dta/staging data/warehouse.duckdb
+	rm -rf data/staging data/warehouse.duckdb

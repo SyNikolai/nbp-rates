@@ -9,7 +9,7 @@
 
 This project pulls the official daily exchange rates published by the National Bank of Poland (NBP) for about 30 currencies, keeps every API response untouched as raw JSON, and turns it into a clean, tested DuckDB warehouse with one row per currency per day since January 2020.
 
-Each run only fetches the days it does not have yet, data quality checks run after every load, and on top of the warehouse sits a monthly analysis of month-end rates, monthly returns and 30-day volatility.
+On every push and pull request, GitHub Actions checks the code style, runs the tests and makes sure the Docker image still builds.
 
 ## How to run
 

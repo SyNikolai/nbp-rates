@@ -20,14 +20,12 @@ cd nbp-rates
 uv sync
 ```
 
-Then load the data, build the warehouse and run the checks:
+Then build the warehouse (download, transform and quality checks) with one command:
 ```
-make backfill
-make transform
-make check
+make all
 ```
 
-To update it later, run `make ingest transform check`.
+Run `make all` again at any time to add the newest rates.
 
 On **Windows**, open PowerShell and run:
 ```
@@ -55,40 +53,29 @@ Each run fetches the new rates, rebuilds the warehouse and runs the checks. The 
 
 That is the question this project answers. The chart tells the story at a glance: the dollar shot to nearly 5 PLN in 2022 and came back to the 3.5–3.9 range, while the euro barely left 4.2–4.7.
 
-The lower panel shows how calm or volatile each currency is. For a closer look, open the warehouse with the [DuckDB CLI](https://duckdb.org/docs/installation/) (`duckdb data/warehouse.duckdb`) and ask it directly with your sql queries.
+The lower panel shows how calm or volatile each currency is.
 
-For example to check where today's rate sits in its range over the last year:
+### Compare currencies for your own pay
 
-```sql
-SELECT currency_code,
-       min(mid_rate) AS lowest,
-       max(mid_rate) AS highest,
-       arg_max(mid_rate, effective_date) AS latest
-FROM fct_daily_rates
-WHERE currency_code IN ('EUR', 'USD', 'GBP', 'CHF')
-  AND effective_date >= current_date - INTERVAL 1 YEAR
-GROUP BY currency_code;
+Say you live in the eurozone and are offered 1,000 a month in dollars or in pounds. On **Linux or macOS** run:
+```
+make compare LOCAL=EUR CURRENCIES="USD GBP" DATE=2026-10-26 AMOUNT=1000
 ```
 
-If `latest` is close to `highest`, you get a lot of złoty for your foreign currency right now, and buying it is expensive.
-
-An even more practical case would be the following: Assume this is a situation before you agree to be paid, or keep savings, in a foreign currency, and you would like to see which ones swing the most:
-
-```sql
-SELECT currency_code, volatility_30d_pct
-FROM mart_monthly_volatility
-WHERE month = (SELECT max(month) FROM mart_monthly_volatility)
-ORDER BY volatility_30d_pct DESC;
+On **Windows** run:
 ```
-The higher the number, the bigger the surprise your next payment can bring. Here are the last six months for the euro:
+uv run nbp-pipeline compare --local EUR --currencies USD GBP --date 2026-10-26 --amount 1000
+```
 
-<!-- RESULTS:START -->
-| Month | EUR month-end | EUR monthly return | EUR 30-day volatility |
-|---|---:|---:|---:|
-| 2026-10 | 4.3641 | -0.07% | 0.238% |
-| 2026-09 | 4.3672 | +0.94% | 0.249% |
-| 2026-08 | 4.3264 | +0.32% | 0.201% |
-| 2026-07 | 4.3128 | +0.38% | 0.264% |
-| 2026-06 | 4.2963 | +1.51% | 0.182% |
-| 2026-05 | 4.2322 | -0.63% | 0.183% |
-<!-- RESULTS:END -->
+Output:
+```
+Currency     Value (EUR)   Rate (EUR/unit)   52-week low  52-week high   Range position   Daily σ (90d)
+USD *             892.50            0.8925        0.8342        0.8943              97%           0.28%
+GBP             1,190.84            1.1908        1.1320        1.1954              93%           0.19%
+
+* Most favourable to be paid in now: USD (converts to more EUR than usual).
+```
+
+**Range position** shows where the rate sits between its 52-week low (0%) and high (100%), and **Daily σ (90d)** is the standard deviation of daily log returns over the last 90 days, a measure of volatility. Currencies are listed from most to least favourable, and the best one is marked with `*`: here the dollar, at 97% of its range, converts to more euros than usual, while the pound has the lower volatility.
+
+Leave out `DATE` to use the latest rates. `LOCAL` and `CURRENCIES` accept any of these codes: AUD, BRL, CAD, CHF, CLP, CNY, CZK, DKK, EUR, GBP, HKD, HUF, IDR, ILS, INR, ISK, JPY, KRW, MXN, MYR, NOK, NZD, PHP, PLN, RON, SEK, SGD, THB, TRY, UAH, USD, ZAR.
